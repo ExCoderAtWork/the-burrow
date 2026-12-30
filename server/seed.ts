@@ -12,6 +12,7 @@ import {
 import { did, now, slugify } from './lib/ids.ts';
 import { setSecret } from './auth.ts';
 import { seedTasks } from './modules/tasks/seed.ts';
+import type { TaskRule } from '../shared/tasks-words.ts';
 
 function repoRoot(): string {
   return resolve(import.meta.dir, '..');
@@ -68,16 +69,34 @@ export type SeedUser = {
   called?: string;
   pin?: string;
   earnsKoin?: boolean;
+  /** false keeps this member off every seeded daily habit (e.g. a toddler on the board for her face and birthday only). */
+  chores?: boolean;
 };
+
+/**
+ * Optional third element of a `zones` entry. Without it a zone is a daily
+ * chore in the morning and evening parts, as the demo ships.
+ */
+export type ZoneOptions = {
+  rule?: TaskRule;
+  /** First day the zone can be due (YYYY-MM-DD); sets an every-other-week zone's phase. */
+  anchor?: string;
+  /** Part-of-day bitmask: 1 morning, 2 afternoon, 4 evening, 0 anytime. */
+  parts?: number;
+};
+
+export type FamilyZone = [string, string[]] | [string, string[], ZoneOptions];
 
 export type FamilyConfig = {
   houseName: string;
   dailyTitle: string;
   coinName: string;
   members: SeedUser[];
-  zones: [string, string[]][];
+  zones: FamilyZone[];
   habits: [string, number, number][];
   shop: [string, number][];
+  /** false skips the demo's invented past earnings, so every balance starts at zero. */
+  starterBalances: boolean;
 };
 
 export type HouseBranding = {
@@ -110,11 +129,13 @@ export function readFamilyConfig(configPath = resolveFamilyConfigPath()): Family
         ...(m.called ? { called: m.called } : {}),
         ...(m.pin ? { pin: m.pin } : {}),
         ...(m.earnsKoin !== undefined ? { earnsKoin: m.earnsKoin } : {}),
+        ...(m.chores === false ? { chores: false } : {}),
       };
     }),
     zones: raw.zones ?? [],
     habits: raw.habits ?? [],
     shop: raw.shop ?? [],
+    starterBalances: raw.starterBalances !== false,
   };
 }
 
