@@ -4,6 +4,8 @@
  * draws from. Lane D10's file.
  */
 
+import { branding } from '../../branding.ts';
+
 export type DinnerVia = 'phone' | 'voice';
 export type DinnerDayRow = { day: string; dish: string | null; via: DinnerVia | null };
 /** Today and the next seven days, each with its line or none, and the dishes had before. */
@@ -39,5 +41,5 @@ export function typedDish(value: string): string {
 /** The error a request ended in, as words for the page. */
 export function dinnerProblem(error: unknown): string {
   if (error instanceof Error && error.message) return error.message;
-  return 'The Burrow did not answer. Try again.';
+  return `${branding().houseName} did not answer. Try again.`;
 }

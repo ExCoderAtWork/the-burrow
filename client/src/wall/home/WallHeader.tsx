@@ -6,6 +6,7 @@ import type { WallPlaceId } from './places.ts';
 import { HeaderWeather } from '../weather/HeaderWeather.tsx';
 import { HeaderRoomGate, useHeaderRoom } from '../weather/HeaderRoom.tsx';
 import { TimerControl } from '../timer-start/TimerControl.tsx';
+import { branding } from '../../branding.ts';
 
 export type WallHeaderProps = {
   now: Date;
@@ -61,7 +62,7 @@ function WallHeaderRow({ now, lost, weather, places = [], houseName }: WallHeade
   return (
     <header className="wall-header" data-wall-card="header">
       <div className="wall-word">
-        {(houseName?.trim() || 'The Burrow').toUpperCase()}
+        {(houseName?.trim() || branding().houseName).toUpperCase()}
         {lost
           ? <small className="wall-lost" role="alert"><span className="wall-lost-mark" aria-hidden="true">!</span>{lost}</small>
           : <small>{dateUnder ? clock.date : 'FAMILY PORTAL'}</small>}

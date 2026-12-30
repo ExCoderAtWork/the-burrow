@@ -52,6 +52,7 @@ import { Pensieve } from './screens/Pensieve.tsx';
 import './grocery.css';
 import './calendar.css';
 import { BASE_SEASON, SEASON_THEMES, type SeasonPayload, type SeasonTheme } from '../../shared/christmas.ts';
+import { DEFAULT_BRANDING, branding as houseBranding, setBranding as shareBranding, houseInSentence } from './branding.ts';
 
 export function seasonFromDocument(): SeasonPayload {
   if (typeof document === 'undefined') return BASE_SEASON;
@@ -218,7 +219,7 @@ export function ImpersonationBanner({
 }) {
   return (
     <div className="impersonation-banner" role="status">
-      You're seeing the Burrow as <b>{as.name}</b> ·{' '}
+      You're seeing {houseInSentence()} as <b>{as.name}</b> ·{' '}
       <button
         className="cta quiet"
         type="button"
@@ -258,7 +259,7 @@ export function App() {
   const [seasonHeard, setSeasonHeard] = useState(false);
   const [sessionReader] = useState(() => makeSessionReader(() => api.session(), s => {
     identify(s.user ? { person: s.impersonating?.real.id ?? s.user.id, viewedAs: s.impersonating?.as.id ?? null, role: s.user.role } : null);
-    setMe(s.user); setNav(s.nav ?? []); setImpersonating(s.impersonating); setBranding(s.branding);
+    setMe(s.user); setNav(s.nav ?? []); setImpersonating(s.impersonating); setBranding(s.branding); shareBranding(s.branding);
     if (s.user) { setSeason(s.season ?? BASE_SEASON); setSeasonHeard(true); }
   }));
   const [screenGen, setScreenGen] = useState(0);
@@ -462,7 +463,7 @@ export function App() {
     </HomeDoor>
   );
   const screenKey = `${me.id}|${impersonating?.real.id ?? '-'}|${impersonating?.as.id ?? '-'}|${me.role}|${screenGen}`;
-  const houseName = branding?.houseName ?? 'The Burrow';
+  const houseName = branding?.houseName ?? DEFAULT_BRANDING.houseName;
 
   return (
     <div className="app">
@@ -473,7 +474,7 @@ export function App() {
       <div className="shell">
         <aside className="side desk-only">
           <p className="wordmark">
-            {houseName === 'The Burrow' ? <>The <span className="drop">Burrow</span></> : houseName}
+            {houseName === DEFAULT_BRANDING.houseName ? <>The <span className="drop">Burrow</span></> : houseName}
           </p>
           <nav aria-label={houseName} ref={sideDoors}>
             {navGroups.map((group) => (
@@ -526,7 +527,7 @@ export function App() {
         }}
       />
       <EarlierCopyLine />
-      {signOutFailed ? <p className="signout-failed" role="alert">The Burrow couldn't sign you out. You're still signed in.</p> : null}
+      {signOutFailed ? <p className="signout-failed" role="alert">{houseName} couldn't sign you out. You're still signed in.</p> : null}
     </div>
   );
 }
@@ -634,7 +635,7 @@ export function MobileNavigation({
 
   return (
     <>
-      <nav className="navbar family-mobile-nav touch-only" aria-label="The Burrow on this device">
+      <nav className="navbar family-mobile-nav touch-only" aria-label={`${houseBranding().houseName} on this device`}>
         {model.pinned.map((item) => {
           const isActive = navHrefIsActive(item.href, path);
           return (
@@ -698,8 +699,8 @@ export function MobileNavigation({
             >
               <span aria-hidden="true" />
             </button>
-            <h2 id="family-more-title">All around The Burrow</h2>
-            <nav className="family-more-nav" aria-label="Every place in The Burrow">
+            <h2 id="family-more-title">All around {houseBranding().houseName}</h2>
+            <nav className="family-more-nav" aria-label={`Every place in ${houseBranding().houseName}`}>
               {[...sheet.groups, ...(sheet.keeper ? [{ id: 'keeper', title: 'Keeper', items: [sheet.keeper] }] : [])].map((group) => (
                 <div className="family-more-group" key={group.id}>
                   {group.title ? <p className="family-more-group-title">{group.title}</p> : null}

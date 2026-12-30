@@ -9,6 +9,7 @@
  */
 import { useState } from 'react';
 import { kitPicture, type KitLists } from '../kit/kit.ts';
+import { DEFAULT_BRANDING, branding } from '../../branding.ts';
 
 /** The masthead's size on the page, in CSS px: the kit's 1800 by 250 at 1400 wide. */
 export const MASTHEAD_PX = { width: 1400, height: 194 } as const;
@@ -17,8 +18,10 @@ export function Masthead({ kit, title }: { kit?: KitLists; title?: string }) {
   const picture = kitPicture('root', 'masthead', 'card', kit);
   const [failed, setFailed] = useState<string | null>(null);
   // The family's own title (the panel's branding: family.json dailyTitle or BURROW_DAILY_TITLE).
-  const name = title?.trim() || 'The Daily Burrow';
-  if (!picture || failed === picture.src) return <h1 className="wall-front-title">{name}</h1>;
+  const name = title?.trim() || branding().dailyTitle;
+  // The kit's masthead is a drawing of the demo's own words, so a family's
+  // title is set as type rather than shown under a picture that says otherwise.
+  if (!picture || failed === picture.src || name !== DEFAULT_BRANDING.dailyTitle) return <h1 className="wall-front-title">{name}</h1>;
   return (
     <h1 className="wall-front-title">
       <img className="wall-front-masthead" src={picture.src} alt={name} width={MASTHEAD_PX.width} height={MASTHEAD_PX.height} draggable={false} onError={() => setFailed(picture.src)} />

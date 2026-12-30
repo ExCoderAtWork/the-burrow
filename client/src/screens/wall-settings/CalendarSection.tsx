@@ -9,6 +9,7 @@
 import { useEffect, useState } from 'react';
 import { call, type CalendarWallState } from '../../api.ts';
 import type { WallSettingsSectionProps } from './sections.ts';
+import { branding } from '../../branding.ts';
 
 export const READY: boolean = true;
 
@@ -28,7 +29,7 @@ export function CalendarSection(_props: WallSettingsSectionProps) {
   const [busy, setBusy] = useState(false);
   const [words, setWords] = useState('');
   useEffect(() => {
-    call<CalendarWallState>(BASE).then(setView, () => setWords('The Burrow could not be reached. Try again.'));
+    call<CalendarWallState>(BASE).then(setView, () => setWords(`${branding().houseName} could not be reached. Try again.`));
   }, []);
   const run = async (work: () => Promise<CalendarWallState>) => {
     setBusy(true);
