@@ -18,7 +18,7 @@ const BAUER = { houseName: 'The Portal', dailyTitle: 'The Daily Bauer', coinName
 const BARE = { root: [], task: [], shop: [], wx: [], mark: [] } as never;
 const noop = () => {};
 
-afterEach(() => setBranding(null));
+afterEach(() => setBranding(DEFAULT_BRANDING));
 
 describe('the branding store', () => {
   test('starts on the demo words and takes a read', () => {
@@ -34,8 +34,15 @@ describe('the branding store', () => {
   test('a blank or missing field keeps the demo word for that field only', () => {
     setBranding({ houseName: '  The Portal  ', dailyTitle: '   ' });
     expect(branding()).toEqual({ houseName: 'The Portal', dailyTitle: 'The Daily Burrow', coinName: 'Burrow Koin' });
+  });
+
+  test('a read that brings no names keeps the ones the house already gave', () => {
+    // The wall's shell also asks GET /api/session; signed out, that answer has
+    // no branding, and it must not put the demo names back over the panel's.
+    setBranding(BAUER);
     setBranding(undefined);
-    expect(branding()).toEqual(DEFAULT_BRANDING);
+    setBranding(null);
+    expect(branding()).toEqual(BAUER);
   });
 });
 

@@ -29,8 +29,13 @@ const listeners = new Set<() => void>();
 const clean = (value: unknown, fallback: string): string =>
   typeof value === 'string' && value.trim() ? value.trim() : fallback;
 
-/** Take the names a read brought. Missing or blank fields keep the demo words. */
+/**
+ * Take the names a read brought. Blank fields keep the demo words. A read
+ * that brought no names at all (a signed-out GET /api/session, which the
+ * wall's shell also makes) changes nothing.
+ */
 export function setBranding(next: Partial<HouseBranding> | null | undefined): void {
+  if (!next) return;
   const merged: HouseBranding = {
     houseName: clean(next?.houseName, DEFAULT_BRANDING.houseName),
     dailyTitle: clean(next?.dailyTitle, DEFAULT_BRANDING.dailyTitle),
