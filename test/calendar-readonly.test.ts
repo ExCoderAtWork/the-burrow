@@ -411,7 +411,12 @@ describe('two talkers: google.ts reads, write/writer.ts writes, and nothing else
   test('only google.ts and write/writer.ts touch a transport, and only write/* imports the writer', () => {
     const files = code();
     expect(files.map(({ path }) => path)).toContain('write/writer.ts');
-    expect(talkersIn(files).sort()).toEqual(['google.ts', 'write/writer.ts']);
+    // ha-source.ts reads the family feed from Home Assistant instead of Google:
+    // a third talker, and a read-only one (below, and the method sweep after this).
+    expect(talkersIn(files).sort()).toEqual(['google.ts', 'ha-source.ts', 'write/writer.ts']);
+    const ha = files.find(({ path }) => path === 'ha-source.ts')!.body;
+    expect(ha).not.toMatch(/method\s*:/);
+    expect([...ha.matchAll(/\/api\/[a-z_]+/g)].map((m) => m[0])).toEqual(['/api/calendars']);
     const importers = importersOfWriter(files);
     expect(importers.length).toBeGreaterThan(0);
     expect(importers.filter((path) => !path.startsWith('write/'))).toEqual([]);

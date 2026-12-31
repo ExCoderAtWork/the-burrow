@@ -17,6 +17,7 @@ import { audit } from '../../../audit.ts';
 import type { DB } from '../../../db.ts';
 import { badRequest } from '../../../lib/http.ts';
 import type { EventRow } from '../sync.ts';
+import { haCalendarEntities } from '../ha-source.ts';
 import { clockLabel, dayOf, instantOf, shiftDay, tz } from '../time.ts';
 import type { WallMonthEvent } from '../types.ts';
 import { toEvent, validDay } from '../view.ts';
@@ -44,8 +45,15 @@ export function hasGoogleCalendarCredentials(db?: DB): boolean {
   if (GOOGLE_CAL_ENV.some((name) => Boolean(process.env[name]?.trim()))) return true;
   if (db) {
     try {
+      // A family feed read from Home Assistant is connected but is not Google:
+      // the wall has nowhere to write, so its adds stay local (standalone).
+      const haFamily = haCalendarEntities().length > 0;
       const connected = db
-        .query<{ one: number }, []>("SELECT 1 AS one FROM calendar_feeds WHERE state <> 'not_connected' LIMIT 1")
+        .query<{ one: number }, []>(
+          haFamily
+            ? "SELECT 1 AS one FROM calendar_feeds WHERE state <> 'not_connected' AND id <> 'family' LIMIT 1"
+            : "SELECT 1 AS one FROM calendar_feeds WHERE state <> 'not_connected' LIMIT 1",
+        )
         .get();
       if (connected) return true;
     } catch {
