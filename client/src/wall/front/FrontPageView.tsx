@@ -47,6 +47,7 @@ import {
   heardAt, leadCaption, leadHeadline,
 } from './front.ts';
 import './wall-front.css';
+import { branding, houseInSentence } from '../../branding.ts';
 
 export type FrontPageViewProps = {
   panel: WallPanel | null;
@@ -247,7 +248,7 @@ export function FrontPageView({ panel, now, lost, lead, timers, leaving = false,
   const faces = lead ? captionPeople(lead.shown.slide, people) : [];
 
   return (
-    <div className="wall-front" data-front="layer" data-front-leaving={leaving ? 'true' : undefined} role="region" aria-label="The Daily Burrow">
+    <div className="wall-front" data-front="layer" data-front-leaving={leaving ? 'true' : undefined} role="region" aria-label={branding().dailyTitle}>
       <div className="wall-front-paper">
         <div className="wall-front-head">
           {weatherHeld ? (
@@ -267,7 +268,7 @@ export function FrontPageView({ panel, now, lost, lead, timers, leaving = false,
               {today?.high || today?.low ? <div className="wall-front-s">{[today.high ? `High ${today.high}` : null, today.low ? `Low ${today.low}` : null].filter(Boolean).join(' · ')}</div> : null}
             </div>
           )}
-          <Masthead kit={kit} />
+          <Masthead kit={kit} title={panel?.branding?.dailyTitle} />
           <div className="wall-front-ear" data-front-ear="clock">
             <div className="wall-front-k">{edition}</div>
             <div className="wall-front-tm">{clock.time}</div>
@@ -316,7 +317,7 @@ export function FrontPageView({ panel, now, lost, lead, timers, leaving = false,
                   <Held
                     head="The Calendar Has Not Called In"
                     lines={[
-                      lost ? 'The wall has lost the house, so the day’s events are not printed.' : `The family calendar has not reached the Burrow${lastHeard ? ` since ${lastHeard}` : ' today'}.`,
+                      lost ? 'The wall has lost the house, so the day’s events are not printed.' : `The family calendar has not reached ${houseInSentence()}${lastHeard ? ` since ${lastHeard}` : ' today'}.`,
                       'Nothing older is printed in their place.',
                     ]}
                     when={lost ?? (lastHeard ? `Last heard from at ${lastHeard}` : null)}
@@ -391,7 +392,7 @@ export function FrontPageView({ panel, now, lost, lead, timers, leaving = false,
 
         <div className="wall-front-foot">
           <span>{lead ? 'Touch the photograph to open the album at this picture' : 'The family album has no Live Photos for today'}</span>
-          <span className="wall-front-mid">The Daily Burrow · Page one</span>
+          <span className="wall-front-mid">{branding().dailyTitle} · Page one</span>
           <span>Touch anywhere else for the board</span>
         </div>
       </div>

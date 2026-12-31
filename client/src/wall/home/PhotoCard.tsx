@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { PensievePanelBlock } from '../../api.ts';
 import { NO_PHOTO_FAILURES, photoCard, photoShows, PHOTO_RETRY_MS, stillWaiting, withFailure, type PhotoFailures, type PhotoView } from './photo.ts';
+import { branding } from '../../branding.ts';
 
 /**
  * The tilted photo card: one of the family's Pensieve photos with its year and
@@ -12,9 +13,11 @@ import { NO_PHOTO_FAILURES, photoCard, photoShows, PHOTO_RETRY_MS, stillWaiting,
  * memories viewer on that photo (run ISA burrow-wall-memories, ISC-1). The
  * fallback is not a control and opens nothing (ISC-4).
  */
-export function PhotoCard({ block, index, onOpen }: {
+export function PhotoCard({ block, index, onOpen, houseName }: {
   block: PensievePanelBlock | null | undefined;
   index: number;
+  /** The house's name for the empty card's caption (the panel's branding). */
+  houseName?: string;
   /** Open the memories viewer on the photo at this address. */
   onOpen?: (src: string) => void;
 }) {
@@ -50,7 +53,7 @@ export function PhotoCard({ block, index, onOpen }: {
             <span className="wall-pic-seal" aria-hidden="true" />
             <p>{view.kind === 'empty' ? view.line : 'That photo would not open.'}</p>
           </div>
-          <div className="wall-cap"><b>The Burrow</b><span>on this day</span></div>
+          <div className="wall-cap"><b>{houseName?.trim() || branding().houseName}</b><span>on this day</span></div>
         </>
       )}
     </section>

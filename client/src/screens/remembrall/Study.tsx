@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { api, type StudyCardActionId, type StudyCounts, type StudyGrade, type StudyNext } from '../../api.ts';
 import { CardFace, type Side } from './CardFace.tsx';
 import { goTo, REMEMBRALL_PATHS } from './paths.ts';
+import { houseInSentence } from '../../branding.ts';
 
 /**
  * The study screen of the new Remembrall (P8a): Anki's reviewer, in the Burrow's look.
@@ -29,9 +30,9 @@ type Failure =
 
 export const FAILURE_WORDS: Record<Failure['what'], string> = {
   load: 'The cards did not load.',
-  answer: 'Not saved: your answer did not reach the Burrow.',
-  act: 'Not saved: that did not reach the Burrow.',
-  undo: 'Undo did not reach the Burrow.',
+  get answer() { return `Not saved: your answer did not reach ${houseInSentence()}.`; },
+  get act() { return `Not saved: that did not reach ${houseInSentence()}.`; },
+  get undo() { return `Undo did not reach ${houseInSentence()}.`; },
 };
 
 /** Anki's Set Due Date question; the Burrow takes a whole number of days. */

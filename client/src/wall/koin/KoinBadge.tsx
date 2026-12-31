@@ -17,6 +17,7 @@ import { KitPicture } from '../kit/KitPicture.tsx';
 import { KIT, type KitLists } from '../kit/kit.ts';
 import { koinArrival, koinSaid } from './koin-wall.ts';
 import './koin-wall.css';
+import { coinWord } from '../../branding.ts';
 
 export const READY: boolean = true;
 
@@ -44,7 +45,7 @@ export function KoinBadgeView({ koin, name, arriving = null, kit = KIT }: KoinBa
       {arriving ? (
         <span className="wall-koin-arrive" key={arriving.seq} aria-hidden="true">
           {drop}{drop}{drop}
-          <span className="wall-koin-plus">+{arriving.amount}<small>Koin</small></span>
+          <span className="wall-koin-plus">+{arriving.amount}<small>{coinWord()}</small></span>
         </span>
       ) : null}
     </span>
