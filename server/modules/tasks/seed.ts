@@ -3,10 +3,11 @@ import { family, saveTask, todayKey, type Task } from './model.ts';
 import { pictureFor } from '../../../shared/tasks-pictures.ts';
 import { instantOf, shiftDay } from '../calendar/time.ts';
 import { isDemoMode } from '../../demo/index.ts';
-import { readFamilyConfig } from '../../seed.ts';
+import { readFamilyConfig, type FamilyZone } from '../../seed.ts';
 import { anyKoin } from './koin-restore.ts';
+import type { TaskRule } from '../../../shared/tasks-words.ts';
 
-export const ZONES: readonly [string, readonly string[]][] = readFamilyConfig().zones;
+export const ZONES: readonly FamilyZone[] = readFamilyConfig().zones;
 
 const STARTER_BALANCES = [12, 18, 9, 15] as const;
 
@@ -64,7 +65,16 @@ export function seedTasks(db: DB): void {
     const day = todayKey();
     const anchor = shiftDay(day, -7);
     const created_at = new Date(instantOf(anchor)).toISOString();
-    const add = (id: string, name: string, who: string[], parts: number, habit: boolean, worth: number | null) => {
+    const add = (
+      id: string,
+      name: string,
+      who: string[],
+      parts: number,
+      habit: boolean,
+      worth: number | null,
+      rule: TaskRule = { freq: 'daily', interval: 1 },
+      from: string = anchor,
+    ) => {
       const task: Task = {
         id,
         name,
@@ -72,8 +82,8 @@ export function seedTasks(db: DB): void {
         who,
         parts,
         habit,
-        rule: { freq: 'daily', interval: 1 },
-        anchor,
+        rule,
+        anchor: from,
         mode: 'each',
         steps: [],
         worth: demo ? worth : null,
@@ -84,10 +94,19 @@ export function seedTasks(db: DB): void {
       };
       saveTask(db, task, anchor);
     };
-    config.zones.forEach(([room, owners], i) =>
-      add(`task_seed_zone_${i}`, `${room} zone`, owners.map((n) => ids.get(n)!).filter(Boolean), 5, false, 3),
+    config.zones.forEach(([room, owners, options], i) =>
+      add(
+        `task_seed_zone_${i}`,
+        `${room} zone`,
+        owners.map((n) => ids.get(n)!).filter(Boolean),
+        options?.parts ?? 5,
+        false,
+        3,
+        options?.rule,
+        options?.anchor,
+      ),
     );
-    const allKids = kids.map((k) => ids.get(k.name)!);
+    const allKids = kids.filter((k) => k.chores !== false).map((k) => ids.get(k.name)!);
     config.habits.forEach(([name, rawParts, worth], i) => {
       const parts = rawParts === 2 && /teeth/i.test(name) ? 5 : rawParts;
       add(habitIdFor(name, i), name, allKids, parts, true, worth ?? null);
@@ -115,7 +134,8 @@ export function seedTasks(db: DB): void {
           .run(`item_seed_${i}`, itemName, shopPictureFor(itemName), price, created_at, created_at);
       });
       // Seed starter earn rows on past days so each kid has a ready balance right out of the box.
-      earningKids.forEach((kid, idx) => {
+      // A real family turns this off (`starterBalances: false`) so no balance is invented.
+      if (config.starterBalances) earningKids.forEach((kid, idx) => {
         const uid = ids.get(kid.name)!;
         const target = STARTER_BALANCES[idx % STARTER_BALANCES.length]!;
         const zoneIdx = config.zones.findIndex(([, owners]) => owners.includes(kid.name));

@@ -122,8 +122,62 @@ function validateSingleFamilyFile(familyPath: string, labelName: string): Verify
         issues.push({ check: 'family', message: `${label}: "pin" must be a 4-digit string when provided` });
       }
     }
+    if (member?.chores !== undefined && typeof member.chores !== 'boolean') {
+      issues.push({ check: 'family', message: `${label}: "chores" must be true or false when provided` });
+    }
   });
 
+  if (data.starterBalances !== undefined && typeof data.starterBalances !== 'boolean') {
+    issues.push({ check: 'family', message: `${labelName}: "starterBalances" must be true or false when provided` });
+  }
+  issues.push(...validateZones(data, labelName));
+
+  return issues;
+}
+
+const ZONE_FREQS = new Set(['daily', 'weekly', 'monthly', 'once']);
+
+/** `zones` entries: [room, owners] or [room, owners, { rule?, anchor?, parts? }]; every owner must be a member's name. */
+function validateZones(data: any, labelName: string): VerifyIssue[] {
+  const issues: VerifyIssue[] = [];
+  if (data.zones === undefined) return issues;
+  if (!Array.isArray(data.zones)) {
+    issues.push({ check: 'family', message: `${labelName}: "zones" must be an array` });
+    return issues;
+  }
+  const names = new Set(data.members.map((m: any) => m?.name));
+  data.zones.forEach((zone: any, idx: number) => {
+    const label = `${labelName} zones[${idx}]`;
+    if (!Array.isArray(zone) || zone.length < 2 || zone.length > 3 || typeof zone[0] !== 'string' || !zone[0].trim() || !Array.isArray(zone[1])) {
+      issues.push({ check: 'family', message: `${label}: must be [room, [owner names]] or [room, [owner names], options]` });
+      return;
+    }
+    for (const owner of zone[1]) {
+      if (!names.has(owner)) issues.push({ check: 'family', message: `${label}: owner "${String(owner)}" is not a member's name` });
+    }
+    const options = zone[2];
+    if (options === undefined) return;
+    if (options === null || typeof options !== 'object' || Array.isArray(options)) {
+      issues.push({ check: 'family', message: `${label}: options must be an object` });
+      return;
+    }
+    if (options.rule !== undefined) {
+      const rule = options.rule;
+      if (!rule || !ZONE_FREQS.has(rule.freq)) {
+        issues.push({ check: 'family', message: `${label}: rule.freq must be daily, weekly, monthly, or once` });
+      } else if (rule.freq !== 'once' && (!Number.isInteger(rule.interval) || rule.interval < 1)) {
+        issues.push({ check: 'family', message: `${label}: rule.interval must be a whole number of at least 1` });
+      } else if (rule.freq === 'weekly' && (!Array.isArray(rule.weekdays) || rule.weekdays.length === 0 || rule.weekdays.some((d: unknown) => !Number.isInteger(d) || (d as number) < 0 || (d as number) > 6))) {
+        issues.push({ check: 'family', message: `${label}: a weekly rule needs weekdays from 0 (Sunday) to 6 (Saturday)` });
+      }
+    }
+    if (options.anchor !== undefined && (typeof options.anchor !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(options.anchor))) {
+      issues.push({ check: 'family', message: `${label}: anchor must be a YYYY-MM-DD date` });
+    }
+    if (options.parts !== undefined && (!Number.isInteger(options.parts) || options.parts < 0 || options.parts > 7)) {
+      issues.push({ check: 'family', message: `${label}: parts must be a whole number from 0 to 7` });
+    }
+  });
   return issues;
 }
 
