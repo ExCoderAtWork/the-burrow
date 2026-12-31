@@ -83,6 +83,8 @@ export type ZoneOptions = {
   anchor?: string;
   /** Part-of-day bitmask: 1 morning, 2 afternoon, 4 evening, 0 anytime. */
   parts?: number;
+  /** A Donetick chore id: Donetick then sets when the zone is due (modules/tasks/donetick.ts). */
+  donetick?: number;
 };
 
 export type FamilyZone = [string, string[]] | [string, string[], ZoneOptions];
