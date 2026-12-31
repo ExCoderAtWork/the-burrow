@@ -6,7 +6,7 @@ import { openDb, type DB } from '../server/db.ts';
 import { allMigrations } from '../server/modules/index.ts';
 import { feedConfig, feedRow, liveFeeds, seedFeeds } from '../server/modules/calendar/feeds.ts';
 import { haCalendarEntities, resetHaCalendarFetch, setHaCalendarFetch } from '../server/modules/calendar/ha-source.ts';
-import { dormantReason, haRow, syncFeed } from '../server/modules/calendar/sync.ts';
+import { dormantReason, dueFeeds, haRow, syncFeed, tick } from '../server/modules/calendar/sync.ts';
 import { eventsBetween } from '../server/modules/calendar/view.ts';
 import { hasGoogleCalendarCredentials, isStandaloneCalendar } from '../server/modules/calendar/write/add.ts';
 import { isCalendarDemo } from '../server/demo/index.ts';
@@ -202,6 +202,21 @@ describe('a sync from Home Assistant', () => {
     expect(outcome.result).toBe('disconnected');
     expect(feedRow(db, 'family')?.last_error).toContain('Home Assistant');
     expect(feedRow(db, 'family')?.last_error).not.toContain('ha-token');
+  });
+});
+
+describe('the startup path', () => {
+  // Regression: seedFeeds marked a configured feed with no OAuth client
+  // 'disconnected', and an HA feed never has one, so it was never synced.
+  test('seeding with an HA feed leaves it due, and a tick syncs it', async () => {
+    configure();
+    seedFeeds(db, NOW);
+    expect(feedRow(db, 'family')?.state).toBe('not_connected');
+    expect(feedRow(db, 'family')?.last_error).toBeNull();
+    expect(dueFeeds(db, NOW)).toEqual(['family']);
+    answer({ 'calendar.your_family': [{ summary: 'Ticked in', start: { date: '2026-12-31' }, end: { date: '2027-01-01' }, uid: 't' }], 'calendar.school': [] });
+    const outcomes = await tick(db, NOW);
+    expect(outcomes.find((o) => o.feed === 'family')).toEqual({ feed: 'family', result: 'synced', events: 1 });
   });
 });
 
