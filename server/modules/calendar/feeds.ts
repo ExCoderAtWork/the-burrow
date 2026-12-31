@@ -16,6 +16,7 @@ import type { DB } from '../../db.ts';
 import { guestVisible, maskGuest, nameFor } from '../../lib/guests.ts';
 import { getUser } from '../../actor.ts';
 import type { OAuthClient } from './google.ts';
+import { haCalendarEntities } from './ha-source.ts';
 import { FEED_IDS, type CalendarFeed, type CalendarFeedId, type CalendarFeedState } from './types.ts';
 
 /** A feed whose newest successful sync is older than this is `stale`. */
@@ -43,6 +44,13 @@ export type FeedConfig = {
   username: string | null;
   /** Work only: the label the family uses for that person, e.g. 'Dad'. */
   labelOverride: string | null;
+  /**
+   * Where the feed reads from. 'ha' is the family feed mirrored from Home
+   * Assistant calendars (`ha-source.ts`): no refresh token, no OAuth client.
+   */
+  source: 'google' | 'ha';
+  /** 'ha' only: the calendar entities mirrored. */
+  haEntities: string[];
 };
 
 const DEFAULT_WORK_USERNAME = 'alex';
@@ -108,14 +116,19 @@ export function feedConfig(id: CalendarFeedId): FeedConfig {
   if (id === 'family') {
     const refreshToken = envValue('BURROW_CAL_FAMILY_REFRESH_TOKEN');
     const calendarId = envValue('BURROW_CAL_FAMILY_CALENDAR_ID');
+    const google = !!refreshToken && !!calendarId;
+    // Google settings win; Home Assistant calendars are the fallback source.
+    const haEntities = google ? [] : haCalendarEntities();
     return {
       id,
       refreshToken,
       calendarId,
-      configured: !!refreshToken && !!calendarId,
+      configured: google || haEntities.length > 0,
       client: oauthClientFor(id),
       username: null,
       labelOverride: null,
+      source: !google && haEntities.length > 0 ? 'ha' : 'google',
+      haEntities,
     };
   }
   const refreshToken = envValue('BURROW_CAL_WORK_REFRESH_TOKEN');
@@ -131,6 +144,8 @@ export function feedConfig(id: CalendarFeedId): FeedConfig {
     client: oauthClientFor(id),
     username: envValue('BURROW_CAL_WORK_PERSON') ?? DEFAULT_WORK_USERNAME,
     labelOverride: envValue('BURROW_CAL_WORK_LABEL'),
+    source: 'google',
+    haEntities: [],
   };
 }
 
@@ -208,7 +223,7 @@ export function anyConfigured(): boolean {
  * perfectly good refresh token and have nowhere to take it.
  */
 export function liveFeeds(): FeedConfig[] {
-  return feedConfigs().filter(({ configured, client }) => configured && !!client);
+  return feedConfigs().filter(({ configured, client, source }) => configured && (source === 'ha' || !!client));
 }
 
 type FeedRow = {

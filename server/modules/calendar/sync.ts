@@ -34,6 +34,7 @@ import { dayOf, shiftDay, startOfDay, tz } from './time.ts';
 import { FEED_IDS, type CalendarFeedId } from './types.ts';
 import { keepWindow, missingTracked, type Fetched, type KeepInput } from './write/keep.ts';
 import { settleDue } from './write/settle.ts';
+import { HaCalendarError, haAsGoogle, listHaEvents, type HaCalendarEvent } from './ha-source.ts';
 
 export const WINDOW_BACK_DAYS = 30;
 export const WINDOW_FORWARD_DAYS = 60;
@@ -280,6 +281,10 @@ export function syncFeed(db: DB, feed: CalendarFeedId, at: number): Promise<Sync
 
 async function runSync(db: DB, feed: CalendarFeedId, at: number): Promise<SyncOutcome> {
   const config = feedConfig(feed);
+  if (config.configured && config.source === 'ha') {
+    if (feedRow(db, feed)?.state === 'paused') return { feed, result: 'paused' };
+    return runHaSync(db, feed, config.haEntities, at);
+  }
   if (!config.configured || !config.refreshToken || !config.calendarId) {
     return { feed, result: 'dormant' };
   }
@@ -325,6 +330,42 @@ async function runSync(db: DB, feed: CalendarFeedId, at: number): Promise<SyncOu
       error instanceof GoogleError ? error.message : 'the sync failed unexpectedly';
     const kind = error instanceof GoogleError ? error.kind : 'other';
     if (kind === 'auth' || kind === 'scope') {
+      markDisconnected(db, feed, message, at);
+      return { feed, result: 'disconnected', error: message };
+    }
+    markRetry(db, feed, message, at);
+    return { feed, result: 'retrying', error: message };
+  }
+}
+
+/** One Home Assistant calendar event as a row, made by `toRow` from its Google-shaped twin. */
+export function haRow(entity: string, event: HaCalendarEvent, syncedAt: string): EventRow | null {
+  const google = haAsGoogle(entity, event, syncedAt);
+  return google ? toRow('family', google) : null;
+}
+
+/**
+ * The family feed from Home Assistant (`ha-source.ts`). Read only, so there is
+ * no wall reconcile: the wall's standalone adds are kept by `replaceWindow`'s
+ * local-row rule, exactly as with no feed at all.
+ */
+async function runHaSync(db: DB, feed: CalendarFeedId, entities: string[], at: number): Promise<SyncOutcome> {
+  try {
+    const window = syncWindow(at);
+    const stamp = new Date(at).toISOString();
+    const listed = await listHaEvents(entities, window);
+    const byId = new Map<string, EventRow>();
+    for (const { entity, event } of listed) {
+      const row = haRow(entity, event, stamp);
+      if (row) byId.set(row.id, row);
+    }
+    const rows = [...byId.values()];
+    if (!replaceWindow(db, feed, rows, at)) return { feed, result: 'paused' };
+    db.query("UPDATE calendar_feeds SET account_email = ? WHERE id = ? AND state <> 'paused'").run('Home Assistant', feed);
+    return { feed, result: 'synced', events: rows.length };
+  } catch (error) {
+    const message = error instanceof HaCalendarError ? error.message : 'the Home Assistant calendar read failed unexpectedly';
+    if (error instanceof HaCalendarError && error.kind === 'auth') {
       markDisconnected(db, feed, message, at);
       return { feed, result: 'disconnected', error: message };
     }
