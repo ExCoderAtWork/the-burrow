@@ -12,6 +12,7 @@ import { dayOf, shiftDay } from '../calendar/time.ts';
 import { validTaskDay } from './rules.ts';
 import { assigned, currentPart, definitionOn, occurrenceDefinition, occurrenceVersion, dueFor, editedTask, eventsFor, family, folded, listFor, objectBody, person, saveTask, streakFor, taskById, taskParts, tasksIn, todayKey, type Part } from './model.ts';
 import { seedTasks } from './seed.ts';
+import { startDonetick } from './donetick.ts';
 import { openWall, setPin, wallActor } from './pin.ts';
 import { readAloud } from './prefs.ts';
 import { narrateTask, taskAudio } from './voice.ts';
@@ -462,7 +463,8 @@ export const tasks: BurrowModule = { id: 'tasks', title: 'Tasks', nav: { label: 
     return isParent ? { ...base, koin_asks_waiting: parentAsks(db, today.getTime()).waiting.length } : base;
   }, panel: ({ db, today }) => board(db, today.getTime()), panelApi, exportContent: exportTasks, restore: restoreTasks,
   // Zone Mode's clock, rebuilt from the database (C15). Unref'd: it never holds the process open.
-  start: (db: DB) => startZoneClock(db) };
+  // Donetick, when linked areas and its key are set (donetick.ts): it sets when those areas are due.
+  start: (db: DB) => { startZoneClock(db); startDonetick(db); } };
 export type { ZoneModeView, ZoneSettings, ZoneControlResponse } from './zone.ts';
 export type TasksKeeperPayload = ReturnType<typeof keeperPayload>;
 export type TasksFamilyPayload = ReturnType<typeof familyPayload>;

@@ -174,6 +174,9 @@ function validateZones(data: any, labelName: string): VerifyIssue[] {
     if (options.anchor !== undefined && (typeof options.anchor !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(options.anchor))) {
       issues.push({ check: 'family', message: `${label}: anchor must be a YYYY-MM-DD date` });
     }
+    if (options.donetick !== undefined && (!Number.isInteger(options.donetick) || options.donetick < 1)) {
+      issues.push({ check: 'family', message: `${label}: donetick must be a Donetick chore id (a whole number)` });
+    }
     if (options.parts !== undefined && (!Number.isInteger(options.parts) || options.parts < 0 || options.parts > 7)) {
       issues.push({ check: 'family', message: `${label}: parts must be a whole number from 0 to 7` });
     }
